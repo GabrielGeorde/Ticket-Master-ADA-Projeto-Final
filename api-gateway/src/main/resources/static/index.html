@@ -1,0 +1,503 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EventMaster Console</title>
+    <style>
+        :root {
+            --bg: #f5efe1;
+            --panel: #fff9ed;
+            --ink: #1f2a37;
+            --accent: #0c7a5f;
+            --accent-2: #e07a1f;
+            --danger: #ad1d1d;
+            --ok: #0e6f47;
+            --muted: #6b7280;
+            --line: #d9cdb7;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            font-family: "Space Grotesk", "Trebuchet MS", sans-serif;
+            color: var(--ink);
+            background:
+                    radial-gradient(circle at 10% 10%, #fff7d6 0%, transparent 45%),
+                    radial-gradient(circle at 85% 15%, #fbe2c7 0%, transparent 40%),
+                    linear-gradient(165deg, #f5efe1 0%, #f2e7d2 100%);
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            background: linear-gradient(115deg, #213547 0%, #0c7a5f 100%);
+            color: #fff;
+            border-radius: 18px;
+            padding: 20px;
+            box-shadow: 0 10px 25px rgba(18, 37, 49, 0.25);
+        }
+
+        .header h1 {
+            margin: 0 0 6px;
+            font-size: 1.9rem;
+            letter-spacing: 0.02em;
+        }
+
+        .header p {
+            margin: 0;
+            opacity: 0.95;
+        }
+
+        .status-row {
+            margin-top: 10px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .pill {
+            border-radius: 999px;
+            padding: 7px 12px;
+            font-size: 0.88rem;
+            background: rgba(255, 255, 255, 0.14);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+
+        .pill strong { color: #fff; }
+
+        .grid {
+            margin-top: 16px;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+            gap: 14px;
+        }
+
+        .card {
+            background: var(--panel);
+            border: 1px solid var(--line);
+            border-radius: 16px;
+            padding: 16px;
+            box-shadow: 0 8px 20px rgba(68, 60, 45, 0.08);
+        }
+
+        .card h2 {
+            margin: 0 0 12px;
+            font-size: 1.08rem;
+            color: #2b3b4d;
+        }
+
+        .card p {
+            margin: 0 0 10px;
+            color: var(--muted);
+            font-size: 0.9rem;
+        }
+
+        label {
+            display: block;
+            font-size: 0.82rem;
+            color: #39475a;
+            margin-bottom: 4px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 10px;
+            border-radius: 10px;
+            border: 1px solid #c8bba3;
+            background: #fffdf8;
+            margin-bottom: 10px;
+            font: inherit;
+            color: var(--ink);
+        }
+
+        input:focus, select:focus {
+            outline: 2px solid #9ad1c2;
+            border-color: #4b9a84;
+        }
+
+        button {
+            width: 100%;
+            border: none;
+            border-radius: 11px;
+            padding: 10px 12px;
+            color: #fff;
+            background: linear-gradient(120deg, var(--accent) 0%, #0a5c49 100%);
+            font: inherit;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        button.secondary {
+            background: linear-gradient(120deg, #dd8a22 0%, var(--accent-2) 100%);
+        }
+
+        button.danger {
+            background: linear-gradient(120deg, #cc3131 0%, var(--danger) 100%);
+        }
+
+        .actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .actions button {
+            width: auto;
+            flex: 1;
+        }
+
+        .console {
+            margin-top: 16px;
+            background: #121821;
+            color: #ecf0f4;
+            border-radius: 16px;
+            border: 1px solid #2a3443;
+            padding: 14px;
+        }
+
+        .console h3 {
+            margin: 0 0 10px;
+            font-size: 1rem;
+            color: #c0d2e3;
+        }
+
+        #log {
+            margin: 0;
+            min-height: 180px;
+            max-height: 380px;
+            overflow: auto;
+            white-space: pre-wrap;
+            font-family: "Consolas", "Courier New", monospace;
+            font-size: 0.85rem;
+            line-height: 1.35;
+        }
+
+        #toast {
+            position: fixed;
+            right: 14px;
+            bottom: 14px;
+            min-width: 250px;
+            max-width: 420px;
+            padding: 12px 14px;
+            border-radius: 12px;
+            color: #fff;
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.25);
+            opacity: 0;
+            pointer-events: none;
+            transform: translateY(12px);
+            transition: all .24s ease;
+            font-weight: 700;
+        }
+
+        #toast.show {
+            opacity: 1;
+            pointer-events: auto;
+            transform: translateY(0);
+        }
+
+        #toast.ok { background: var(--ok); }
+        #toast.err { background: var(--danger); }
+
+        @media (max-width: 720px) {
+            .header h1 { font-size: 1.4rem; }
+            .actions { flex-direction: column; }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <section class="header">
+        <h1>EventMaster Local Console</h1>
+        <p>Interface básica para autenticar e operar os microsserviços pelo API Gateway.</p>
+        <div class="status-row">
+            <div class="pill">Gateway: <strong id="gatewayStatus">desconectado</strong></div>
+            <div class="pill">Usuário: <strong id="authUser">não autenticado</strong></div>
+        </div>
+    </section>
+
+    <section class="grid">
+        <article class="card">
+            <h2>1) Login</h2>
+            <p>Use <strong>admin/admin123</strong> ou <strong>cliente/cliente123</strong>.</p>
+            <label for="username">Usuário</label>
+            <input id="username" value="admin" autocomplete="username">
+            <label for="password">Senha</label>
+            <input id="password" type="password" value="admin123" autocomplete="current-password">
+            <div class="actions">
+                <button id="btnLogin">Entrar</button>
+                <button class="danger" id="btnLogout">Sair</button>
+            </div>
+        </article>
+
+        <article class="card">
+            <h2>2) Criar Evento</h2>
+            <label for="eventName">Nome</label>
+            <input id="eventName" value="Show do EventMaster">
+            <label for="eventLocal">Local</label>
+            <input id="eventLocal" value="São Paulo">
+            <label for="eventTickets">Ingressos</label>
+            <input id="eventTickets" type="number" min="1" value="20">
+            <button id="btnCreateEvent">Criar evento</button>
+        </article>
+
+        <article class="card">
+            <h2>3) Eventos</h2>
+            <label for="eventId">Event ID</label>
+            <input id="eventId" type="number" min="1" value="1">
+            <div class="actions">
+                <button class="secondary" id="btnListEvents">Listar</button>
+                <button id="btnReserveTicket">Reservar</button>
+                <button class="danger" id="btnCancelReserve">Cancelar</button>
+            </div>
+        </article>
+
+        <article class="card">
+            <h2>4) Pedido</h2>
+            <label for="orderEventId">Event ID</label>
+            <input id="orderEventId" type="number" min="1" value="1">
+            <label for="orderAmount">Valor</label>
+            <input id="orderAmount" type="number" min="1" value="100">
+            <button id="btnCreateOrder">Criar pedido</button>
+        </article>
+
+        <article class="card">
+            <h2>5) Pagamento</h2>
+            <p>Pagamento so pode ser feito apos uma compra de ingresso nesta sessao.</p>
+            <label for="payAmount">Valor</label>
+            <input id="payAmount" type="number" min="1" value="100">
+            <label for="payMethod">Metodo</label>
+            <select id="payMethod">
+                <option>PIX</option>
+                <option>DEBIT_CARD</option>
+                <option>CREDIT_CARD</option>
+            </select>
+            <button class="secondary" id="btnPay">Pagar</button>
+        </article>
+    </section>
+
+    <section class="console">
+        <h3>Console de respostas</h3>
+        <pre id="log"></pre>
+    </section>
+</div>
+
+<div id="toast"></div>
+
+<script>
+    const state = {
+        token: null,
+        username: null,
+        hasPurchasedTicket: false
+    };
+
+    const gatewayStatusEl = document.getElementById("gatewayStatus");
+    const authUserEl = document.getElementById("authUser");
+    const logEl = document.getElementById("log");
+    const toastEl = document.getElementById("toast");
+
+    function showToast(message, ok = true) {
+        toastEl.textContent = message;
+        toastEl.className = (ok ? "ok" : "err") + " show";
+        window.setTimeout(() => {
+            toastEl.className = toastEl.className.replace(" show", "");
+        }, 2800);
+    }
+
+    function writeLog(title, payload) {
+        const stamp = new Date().toLocaleTimeString("pt-BR");
+        const data = typeof payload === "string" ? payload : JSON.stringify(payload, null, 2);
+        logEl.textContent = `[${stamp}] ${title}\n${data}\n\n` + logEl.textContent;
+    }
+
+    function updateHeader() {
+        gatewayStatusEl.textContent = "online";
+        authUserEl.textContent = state.username ?? "não autenticado";
+    }
+
+    function authHeaders() {
+        if (!state.token) {
+            throw new Error("Faça login primeiro para usar esta funcionalidade.");
+        }
+        return {
+            "Authorization": `Bearer ${state.token}`
+        };
+    }
+
+    async function apiCall(path, options = {}, requiresAuth = true) {
+        const headers = Object.assign({}, options.headers || {});
+        if (requiresAuth) {
+            Object.assign(headers, authHeaders());
+        }
+
+        const response = await fetch(path, {
+            ...options,
+            headers
+        });
+
+        const text = await response.text();
+        let parsed = text;
+        try {
+            parsed = text ? JSON.parse(text) : {};
+        } catch (_) {
+            // mantém texto cru quando não for JSON.
+        }
+
+        if (!response.ok) {
+            const errorMsg = typeof parsed === "object" ? JSON.stringify(parsed) : String(parsed);
+            throw new Error(`HTTP ${response.status} - ${errorMsg}`);
+        }
+        return parsed;
+    }
+
+    document.getElementById("btnLogin").addEventListener("click", async () => {
+        try {
+            const username = document.getElementById("username").value.trim();
+            const password = document.getElementById("password").value;
+            const body = JSON.stringify({ username, password });
+            const result = await apiCall("/auth/login", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body
+            }, false);
+
+            state.token = result.access_token;
+            state.username = username;
+            state.hasPurchasedTicket = false;
+            updateHeader();
+            showToast("Login realizado com sucesso.");
+            writeLog("Login", result);
+        } catch (err) {
+            showToast(err.message, false);
+            writeLog("Erro no login", err.message);
+        }
+    });
+
+    document.getElementById("btnLogout").addEventListener("click", () => {
+        state.token = null;
+        state.username = null;
+        state.hasPurchasedTicket = false;
+        updateHeader();
+        showToast("Sessão encerrada.");
+    });
+
+    document.getElementById("btnCreateEvent").addEventListener("click", async () => {
+        try {
+            const body = JSON.stringify({
+                nome: document.getElementById("eventName").value.trim(),
+                local: document.getElementById("eventLocal").value.trim(),
+                ingressosDisponiveis: Number(document.getElementById("eventTickets").value)
+            });
+            const result = await apiCall("/eventos", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body
+            });
+            if (result.id) {
+                document.getElementById("eventId").value = result.id;
+                document.getElementById("orderEventId").value = result.id;
+            }
+            showToast("Evento criado.");
+            writeLog("Criar evento", result);
+        } catch (err) {
+            showToast(err.message, false);
+            writeLog("Erro ao criar evento", err.message);
+        }
+    });
+
+    document.getElementById("btnListEvents").addEventListener("click", async () => {
+        try {
+            const result = await apiCall("/eventos", { method: "GET" });
+            showToast("Eventos carregados.");
+            writeLog("Listar eventos", result);
+        } catch (err) {
+            showToast(err.message, false);
+            writeLog("Erro ao listar eventos", err.message);
+        }
+    });
+
+    document.getElementById("btnReserveTicket").addEventListener("click", async () => {
+        try {
+            const eventId = Number(document.getElementById("eventId").value);
+            const result = await apiCall(`/eventos/${eventId}/reservar`, { method: "POST" });
+            showToast("Reserva efetuada.");
+            writeLog("Reservar ingresso", result);
+        } catch (err) {
+            showToast(err.message, false);
+            writeLog("Erro ao reservar", err.message);
+        }
+    });
+
+    document.getElementById("btnCancelReserve").addEventListener("click", async () => {
+        try {
+            const eventId = Number(document.getElementById("eventId").value);
+            const result = await apiCall(`/eventos/${eventId}/cancelar`, { method: "POST" });
+            showToast("Reserva cancelada.");
+            writeLog("Cancelar reserva", result);
+        } catch (err) {
+            showToast(err.message, false);
+            writeLog("Erro ao cancelar", err.message);
+        }
+    });
+
+    document.getElementById("btnCreateOrder").addEventListener("click", async () => {
+        try {
+            const eventId = Number(document.getElementById("orderEventId").value);
+            const amount = Number(document.getElementById("orderAmount").value);
+            const result = await apiCall(`/orders/create?eventId=${eventId}&amount=${amount}`, { method: "POST" });
+            state.hasPurchasedTicket = true;
+            showToast("Pedido criado.");
+            writeLog("Criar pedido", result);
+        } catch (err) {
+            if (String(err.message).includes("HTTP 409")) {
+                showToast("Limite de ingressos atingido para este evento.", false);
+            } else {
+                showToast(err.message, false);
+            }
+            writeLog("Erro ao criar pedido", err.message);
+        }
+    });
+
+    document.getElementById("btnPay").addEventListener("click", async () => {
+        try {
+            if (!state.hasPurchasedTicket) {
+                throw new Error("Compre um ingresso antes de tentar pagar.");
+            }
+
+            const amount = Number(document.getElementById("payAmount").value);
+            const method = document.getElementById("payMethod").value;
+            const result = await apiCall(`/payments/pay?amount=${amount}&method=${method}`, { method: "POST" });
+            showToast("Pagamento processado.");
+            writeLog("Pagamento", result);
+        } catch (err) {
+            if (String(err.message).includes("HTTP 402")) {
+                showToast("Pagamento recusado para o metodo informado.", false);
+            } else {
+                showToast(err.message, false);
+            }
+            writeLog("Erro ao pagar", err.message);
+        }
+    });
+
+    (async function bootstrap() {
+        try {
+            const health = await apiCall("/actuator/health", { method: "GET" }, false);
+            gatewayStatusEl.textContent = health.status || "online";
+            writeLog("Gateway health", health);
+        } catch (err) {
+            gatewayStatusEl.textContent = "offline";
+            showToast("Gateway não respondeu ao health check.", false);
+            writeLog("Erro no health check", err.message);
+        }
+    })();
+</script>
+</body>
+</html>
